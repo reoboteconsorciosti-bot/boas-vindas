@@ -1,11 +1,19 @@
 import type { Metadata } from 'next'
-import WebVisor from '@/components/web-visor'
+import WebVisor, { type Giro } from '@/components/web-visor'
 
 export const metadata: Metadata = {
   title: 'Reobote — Boas-vindas',
 }
 
-// "/" é a TV: o link principal abre direto a tela de boas-vindas
-export default function Page() {
-  return <WebVisor />
+type Props = {
+  searchParams: Promise<{ girar?: string | string[] }>
+}
+
+// "/" é a TV. Com a TV de pé, abre com ?girar=direita ou ?girar=esquerda
+export default async function Page({ searchParams }: Props) {
+  const { girar } = await searchParams
+  const valor = Array.isArray(girar) ? girar[0] : girar
+  const giro: Giro = valor === 'direita' || valor === 'esquerda' ? valor : null
+
+  return <WebVisor giro={giro} />
 }

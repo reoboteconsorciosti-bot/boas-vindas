@@ -1018,3 +1018,75 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+/* ---------- TV de pé (vertical) ----------
+   A TV fica girada fisicamente, mas o navegador continua achando que está deitada.
+   Então a tela inteira gira 90° e troca largura por altura.
+   Ativa com /?girar=direita, /?girar=esquerda ou pelos botões de girar */
+.welcome-stage.stage-vertical {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100vh;
+  height: 100vw;
+  min-height: 0;
+  padding: 0 clamp(22px, 6vh, 90px);
+}
+
+/* O ângulo (90° / 270°) vem do style inline do componente */
+
+/* Depois de girar, a "largura" da tela é a altura do navegador: tamanhos em vh no lugar de vw */
+.stage-vertical .stage-name {
+  font-size: clamp(56px, 11vh, 150px);
+}
+
+.stage-vertical .stage-message {
+  font-size: clamp(42px, 8.1vh, 108px);
+}
+
+.stage-vertical::after {
+  background-size: min(130vh, 1990px) auto;
+}
+
+/* ---------- Botões de girar (aparecem só no hover) ---------- */
+.rotate-controls {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  padding: 10px;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.rotate-controls:hover,
+.rotate-controls:focus-within {
+  opacity: 1;
+}
+
+.rotate-button {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid rgba(167, 195, 231, 0.22);
+  border-radius: 12px;
+  background: rgba(13, 27, 49, 0.7);
+  color: #bfcee1;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+}
+
+.rotate-button:hover {
+  border-color: rgba(76, 226, 250, 0.6);
+  background: rgba(0, 152, 216, 0.18);
+  color: #4ce2fa;
+}
+
+.rotate-button:focus-visible {
+  outline: 2px solid #4ce2fa;
+  outline-offset: 3px;
+}
+
+.rotate-button svg {
+  width: 20px;
+  height: 20px;
+}
