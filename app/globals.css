@@ -708,9 +708,8 @@ textarea {
   inset: 0;
   display: flex;
   min-height: 100svh;
-  /* Os brilhos (.stage-glow) passam da borda; sem isso a tela rolava pro lado e o conteúdo saía do centro */
-  overflow-x: hidden;
-  overflow-y: auto;
+  /* Tela totalmente estática: nada rola (os brilhos .stage-glow passam da borda e criavam scroll) */
+  overflow: hidden;
   flex-direction: column;
   isolation: isolate;
   padding: 0 clamp(22px, 6vw, 90px);
@@ -764,6 +763,8 @@ textarea {
 
 .stage-header {
   display: flex;
+  /* Nunca encolhe: a logo fica sempre visível no topo */
+  flex-shrink: 0;
   min-height: 86px;
   align-items: center;
   justify-content: space-between;
@@ -1036,11 +1037,11 @@ textarea {
 
 /* Depois de girar, a "largura" da tela é a altura do navegador: tamanhos em vh no lugar de vw */
 .stage-vertical .stage-name {
-  font-size: clamp(56px, 11vh, 150px);
+  font-size: clamp(64px, 16vh, 220px);
 }
 
 .stage-vertical .stage-message {
-  font-size: clamp(42px, 8.1vh, 108px);
+  font-size: clamp(48px, 11vh, 160px);
 }
 
 .stage-vertical::after {
