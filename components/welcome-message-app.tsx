@@ -13,6 +13,7 @@ import {
   Monitor,
   UserRound,
 } from 'lucide-react'
+import TextoSemQuebra from '@/components/texto-sem-quebra'
 
 // Mensagem pré-setada: aparece como placeholder e é usada se o campo ficar vazio
 const MENSAGEM_PADRAO = 'A Reobote Consórcios lhe dá Boas Vindas!'
@@ -155,9 +156,10 @@ function WelcomePreview({ message, name }: WelcomePreviewProps) {
         </div>
         <div className="preview-content">
           <p className="preview-overline">É UM PRAZER RECEBER VOCÊ</p>
-          <p className="preview-name">{name.trim() || 'Nome de quem chega'}</p>
+          <p className="preview-name"><TextoSemQuebra texto={name.trim() || 'Nome de quem chega'} /></p>
           <div className="preview-rule"><span /></div>
-          <p className="preview-message">{message.trim() || MENSAGEM_PADRAO}</p>        </div>
+          <p className="preview-message"><TextoSemQuebra texto={message.trim() || MENSAGEM_PADRAO} /></p>
+        </div>
         <div className="preview-status"><span /> PRONTO PARA APRESENTAR <ChevronRight aria-hidden="true" /></div>
       </div>
       <p className="preview-caption"><CircleHelp aria-hidden="true" /> A apresentação ocupa a tela inteira ao ser exibida.</p>
@@ -186,9 +188,10 @@ function FullscreenWelcome({ content, onBack }: FullscreenWelcomeProps) {
       </header>
 
       <div className="stage-content" key={`${content.name}-${content.message}`}>
-        <h1 className="stage-name">{content.name}</h1>
+        <h1 className="stage-name"><TextoSemQuebra texto={content.name} /></h1>
         <div className="stage-divider"><span /></div>
-        <p className="stage-message">{content.message}</p>      </div>
+        <p className="stage-message"><TextoSemQuebra texto={content.message} /></p>
+      </div>
 
     </main>
   )

@@ -1127,3 +1127,8 @@ textarea {
 .stage-modo-anuncios::after {
   display: none;
 }
+
+/* Palavra nunca quebra no meio (nem no hífen de "bem-vindo"); a linha só quebra nos espaços */
+.palavra {
+  white-space: nowrap;
+}

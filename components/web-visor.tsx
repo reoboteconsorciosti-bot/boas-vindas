@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { RotateCcw, RotateCw } from 'lucide-react'
 import AnunciosPlayer, { type Anuncio } from '@/components/anuncios-player'
+import TextoSemQuebra from '@/components/texto-sem-quebra'
 
 type Mensagem = {
   id: number
@@ -154,9 +155,9 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
       ) : emBoasVindas && atual ? (
         // A key muda a cada mensagem nova, então a animação de entrada roda de novo
         <div className="stage-content" key={atual.id} aria-live="polite">
-          <h1 className="stage-name">{atual.nome}</h1>
+          <h1 className="stage-name"><TextoSemQuebra texto={atual.nome} /></h1>
           <div className="stage-divider"><span /></div>
-          <p className="stage-message">{atual.mensagem}</p>
+          <p className="stage-message"><TextoSemQuebra texto={atual.mensagem} /></p>
         </div>
       ) : (
         <div className="stage-content">
