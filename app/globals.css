@@ -1132,3 +1132,37 @@ textarea {
 .palavra {
   white-space: nowrap;
 }
+
+/* Anúncio do YouTube: o player ocupa a tela toda (o próprio YouTube põe faixa preta nos Shorts) */
+.stage-ads-youtube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* Ninguém clica no vídeo sem querer (pausar, abrir no YouTube) */
+  pointer-events: none;
+}
+
+/* Dois players um em cima do outro: só o ativo aparece, o outro carrega o próximo escondido */
+.yt-slot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.yt-slot-ativo {
+  opacity: 1;
+}
+
+/* O iframe é 16% mais alto que a tela e sobe 8%: corta a faixa de cima (título e canal do YouTube)
+   e a de baixo. Com Short na TV de pé, o corte cai na faixa preta e não come o vídeo */
+.yt-slot iframe {
+  position: absolute;
+  top: -8%;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 116%;
+  border: 0;
+}

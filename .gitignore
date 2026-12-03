@@ -27,3 +27,9 @@ yarn-error.log*
 next-env.d.ts
 /lib/generated/prisma
 /lib/generated
+
+# vídeos dos anúncios: pesados demais pro git, ficam hospedados fora (variável ANUNCIOS)
+/public/anuncios/*.mp4
+/public/anuncios/*.mov
+/public/anuncios/*.webm
+/public/anuncios/*.m4v

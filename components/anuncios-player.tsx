@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect } from 'react'
+import YouTubeCarrossel from '@/components/youtube-carrossel'
 
 export type Anuncio = {
+  // Arquivo/URL do vídeo ou imagem. No YouTube é o id do vídeo
   src: string
-  tipo: 'video' | 'imagem'
+  tipo: 'video' | 'imagem' | 'youtube'
 }
 
 const DURACAO_IMAGEM_MS = 10_000
@@ -16,7 +18,7 @@ type Props = {
 }
 
 // Passa os anúncios um atrás do outro, em loop infinito.
-// Vídeo: troca quando termina. Imagem: troca depois de 10 s.
+// Vídeo e YouTube: troca quando termina. Imagem: troca depois de 10 s.
 export default function AnunciosPlayer({ anuncios, indice, onProximo }: Props) {
   const atual = anuncios[indice % anuncios.length]
   const sozinho = anuncios.length === 1
@@ -29,9 +31,20 @@ export default function AnunciosPlayer({ anuncios, indice, onProximo }: Props) {
 
   if (!atual) return null
 
+  // Só YouTube na lista (o caso normal): um carrossel com dois players, troca sem tela preta
+  if (anuncios.every((a) => a.tipo === 'youtube')) {
+    return (
+      <div className="stage-ads">
+        <YouTubeCarrossel ids={anuncios.map((a) => a.src)} inicio={indice} onAvancou={onProximo} />
+      </div>
+    )
+  }
+
   return (
     <div className="stage-ads">
-      {atual.tipo === 'video' ? (
+      {atual.tipo === 'youtube' ? (
+        <YouTubeCarrossel key={`${indice}-${atual.src}`} ids={[atual.src]} inicio={0} onAvancou={() => {}} onFim={sozinho ? undefined : onProximo} />
+      ) : atual.tipo === 'video' ? (
         <video
           // key força recarregar quando troca de vídeo
           key={`${indice}-${atual.src}`}
