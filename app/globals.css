@@ -1166,3 +1166,10 @@ textarea {
   height: 116%;
   border: 0;
 }
+
+/* Nos anúncios a TV só desenha o vídeo: desliga os brilhos com blur(110px), a grade e a seta do fundo.
+   Desfoque grande atrás de vídeo é dos efeitos mais pesados pra TV e fazia travar */
+.stage-modo-anuncios .stage-glow,
+.stage-modo-anuncios::before {
+  display: none;
+}

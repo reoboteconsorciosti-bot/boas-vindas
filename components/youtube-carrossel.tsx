@@ -9,6 +9,9 @@ const ANTECEDENCIA_S = 0.4
 const TEMPO_MAXIMO_TRAVADO_MS = 20_000
 // Se o próximo não começar a tocar nesse tempo, troca mesmo assim
 const TEMPO_MAXIMO_TROCA_MS = 8_000
+// Só pré-carrega o próximo depois que o atual já rodou esse tanto: no começo do vídeo a TV
+// já está ocupada carregando ele, e dois vídeos decodificando juntos fazem travar
+const ESPERA_PRA_PRECARREGAR_S = 5
 
 type Props = {
   ids: string[]
@@ -39,6 +42,8 @@ export default function YouTubeCarrossel({ ids, inicio, onAvancou, onFim }: Prop
     const posicao = [inicio % total, (inicio + 1) % total]
     // true enquanto o player escondido carrega: quando ele começar a tocar, a gente pausa no começo
     const preparando = [false, false]
+    // Slot escondido esperando a hora de pré-carregar (null = nenhum)
+    let precarregarDepois: 0 | 1 | null = null
     let ativo: 0 | 1 = 0
     let trocando = false
     let ultimoTempo = -1
@@ -62,9 +67,9 @@ export default function YouTubeCarrossel({ ids, inicio, onAvancou, onFim }: Prop
       setVisivel(slot)
       callbacks.current.onAvancou()
       players[antigo]?.pauseVideo()
-      // O player que saiu da tela já vai carregando o vídeo seguinte
+      // O player que saiu da tela carrega o vídeo seguinte, mas só quando o atual já estiver rodando liso
       posicao[antigo] = (posicao[slot] + 1) % total
-      timers.push(setTimeout(() => prepararEscondido(antigo), 1000))
+      precarregarDepois = antigo
     }
 
     function trocar() {
@@ -109,9 +114,8 @@ export default function YouTubeCarrossel({ ids, inicio, onAvancou, onFim }: Prop
             if (slot === 0) {
               e.target.playVideo()
             } else {
-              // Toca escondido só pra bufferizar; pausa assim que começar
-              preparando[1] = true
-              e.target.playVideo()
+              // O segundo nasce parado; pré-carrega depois que o primeiro engrenar (ver vigia)
+              precarregarDepois = 1
             }
           },
           onStateChange: (e) => {
@@ -135,7 +139,7 @@ export default function YouTubeCarrossel({ ids, inicio, onAvancou, onFim }: Prop
               trocar()
             } else {
               posicao[slot] = (posicao[slot] + 1) % total
-              timers.push(setTimeout(() => prepararEscondido(slot), 2000))
+              precarregarDepois = slot
             }
           },
         },
@@ -167,6 +171,14 @@ export default function YouTubeCarrossel({ ids, inicio, onAvancou, onFim }: Prop
       if (tempo !== ultimoTempo) {
         ultimoTempo = tempo
         ultimoProgresso = Date.now()
+      }
+      // Hora de pré-carregar o próximo: o atual já está rodando há alguns segundos
+      // (vídeo curto: espera no máximo metade dele, senão não dá tempo de carregar o próximo)
+      const espera = duracao > 1 ? Math.min(ESPERA_PRA_PRECARREGAR_S, duracao / 2) : ESPERA_PRA_PRECARREGAR_S
+      if (precarregarDepois !== null && tempo >= espera) {
+        const slot = precarregarDepois
+        precarregarDepois = null
+        prepararEscondido(slot)
       }
       if (duracao > 1 && tempo >= duracao - ANTECEDENCIA_S) trocar()
       else if (Date.now() - ultimoProgresso > TEMPO_MAXIMO_TRAVADO_MS) trocar()

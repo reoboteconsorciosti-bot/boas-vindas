@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 import YouTubeCarrossel from '@/components/youtube-carrossel'
 
 export type Anuncio = {
@@ -19,7 +19,7 @@ type Props = {
 
 // Passa os anúncios um atrás do outro, em loop infinito.
 // Vídeo e YouTube: troca quando termina. Imagem: troca depois de 10 s.
-export default function AnunciosPlayer({ anuncios, indice, onProximo }: Props) {
+function AnunciosPlayer({ anuncios, indice, onProximo }: Props) {
   const atual = anuncios[indice % anuncios.length]
   const sozinho = anuncios.length === 1
 
@@ -65,3 +65,6 @@ export default function AnunciosPlayer({ anuncios, indice, onProximo }: Props) {
     </div>
   )
 }
+
+// memo: só re-renderiza quando a lista ou a posição muda, não a cada atualização da TV
+export default memo(AnunciosPlayer)

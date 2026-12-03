@@ -81,7 +81,9 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
         if (!ativo) return
         setOnline(true)
         setCarregou(true)
-        setDiferencaRelogio(new Date(dados.agora).getTime() - Date.now())
+        // Só atualiza se mudou mais de 1 s (evita re-renderizar a tela a cada 2 s à toa)
+        const diferenca = new Date(dados.agora).getTime() - Date.now()
+        setDiferencaRelogio((anterior) => (Math.abs(anterior - diferenca) > 1000 ? diferenca : anterior))
         // Só troca o estado se chegou mensagem nova (evita re-render à toa)
         setAtual((anterior) => (anterior?.id === dados.mensagem?.id ? anterior : dados.mensagem))
       } catch {
@@ -128,11 +130,16 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
       .catch(() => setAnuncios([]))
   }, [])
 
-  // Relógio de 1 s pra saber a hora de sair das boas-vindas
+  // Em vez de um relógio batendo todo segundo (re-renderiza a tela toda, pesa na TV),
+  // agenda UM aviso pro momento exato em que as boas-vindas acabam
   useEffect(() => {
-    const timer = setInterval(() => setAgora(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [])
+    setAgora(Date.now())
+    if (!atual) return
+    const restante = new Date(atual.criadoEm).getTime() + DURACAO_BOAS_VINDAS_MS - (Date.now() + diferencaRelogio)
+    if (restante <= 0) return
+    const timer = setTimeout(() => setAgora(Date.now()), restante + 100)
+    return () => clearTimeout(timer)
+  }, [atual, diferencaRelogio])
 
   const proximoAnuncio = useCallback(() => setIndiceAnuncio((i) => i + 1), [])
 
