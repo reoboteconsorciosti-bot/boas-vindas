@@ -18,6 +18,8 @@ type RespostaMensagem = {
 }
 
 const INTERVALO_MS = 2000
+// De quanto em quanto tempo a TV confere se saiu deploy novo
+const INTERVALO_VERSAO_MS = 60_000
 // Quanto tempo as boas-vindas ficam na tela antes de voltar pros anúncios
 const DURACAO_BOAS_VINDAS_MS = 3 * 60 * 1000
 const CHAVE_GIRO = 'reobote-tv-giro'
@@ -93,6 +95,29 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
       ativo = false
       clearInterval(timer)
     }
+  }, [])
+
+  // Atualiza sozinha quando sai deploy: guarda a versão de quando abriu e confere a cada 1 min.
+  // Mudou? Recarrega a página pra pegar o código novo (a TV fica dias aberta sem ninguém dar F5)
+  useEffect(() => {
+    let versaoInicial: string | null = null
+
+    async function conferirVersao() {
+      try {
+        const resposta = await fetch('/api/versao', { cache: 'no-store' })
+        if (!resposta.ok) return // servidor reiniciando no meio do deploy: tenta de novo depois
+        const { versao } = (await resposta.json()) as { versao?: string }
+        if (!versao) return
+        if (versaoInicial === null) versaoInicial = versao
+        else if (versao !== versaoInicial) window.location.reload()
+      } catch {
+        // sem internet: tenta de novo no próximo minuto
+      }
+    }
+
+    conferirVersao()
+    const timer = setInterval(conferirVersao, INTERVALO_VERSAO_MS)
+    return () => clearInterval(timer)
   }, [])
 
   // Lista os anúncios uma vez

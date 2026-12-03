@@ -25,11 +25,17 @@ function tipoPeloNome(nome: string): Anuncio['tipo'] | null {
   return VIDEOS.includes(ext) ? 'video' : IMAGENS.includes(ext) ? 'imagem' : null
 }
 
+// Usados quando a variável ANUNCIOS não está cadastrada no servidor: a TV nunca fica sem anúncio
+const ANUNCIOS_PADRAO = [
+  'https://youtube.com/shorts/6u50p5rP7W4',
+  'https://youtube.com/shorts/A5Pl25mxbDg',
+].join(',')
+
 // 1) Links externos na variável ANUNCIOS (separados por vírgula ou quebra de linha), na ordem escrita.
 //    Ex.: ANUNCIOS=https://youtube.com/shorts/ID,https://.../video.mp4,https://.../banner.jpg
+//    Sem a variável, usa ANUNCIOS_PADRAO.
 function anunciosDaVariavel(): Anuncio[] {
-  const valor = process.env.ANUNCIOS?.trim()
-  if (!valor) return []
+  const valor = process.env.ANUNCIOS?.trim() || ANUNCIOS_PADRAO
   return valor
     .split(/[,\n]/)
     .map((url) => url.trim())
