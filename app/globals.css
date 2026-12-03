@@ -1091,3 +1091,39 @@ textarea {
   width: 20px;
   height: 20px;
 }
+
+/* ---------- Anúncios (depois dos 3 min de boas-vindas) ---------- */
+.stage-ads {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+
+/* Mostra o vídeo/imagem inteiro, sem cortar (sobra faixa preta se o formato não bater com a TV) */
+.stage-ads-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Nos anúncios o cabeçalho vira só uma camada por cima: some a logo e a linha, ficam os botões de girar */
+.stage-modo-anuncios .stage-header {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: clamp(22px, 6vw, 90px);
+  left: clamp(22px, 6vw, 90px);
+  border-bottom: 0;
+}
+
+.stage-modo-anuncios .stage-brand {
+  visibility: hidden;
+}
+
+.stage-modo-anuncios::after {
+  display: none;
+}

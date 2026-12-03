@@ -57,7 +57,9 @@ export async function POST(request: Request) {
 export async function GET() {
   try {
     const ultima = await prisma.mensagem.findFirst({ orderBy: { criadoEm: 'desc' } })
-    return NextResponse.json(ultima)
+    // `agora` = relógio do servidor. A TV usa ele pra contar os 3 min de boas-vindas
+    // sem depender do relógio da TV (que pode estar errado)
+    return NextResponse.json({ mensagem: ultima, agora: new Date().toISOString() })
   } catch (error) {
     console.error('Erro ao buscar mensagem:', error)
     return NextResponse.json({ erro: 'Não foi possível buscar a mensagem' }, { status: 500 })

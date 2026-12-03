@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { RotateCcw, RotateCw } from 'lucide-react'
+import AnunciosPlayer, { type Anuncio } from '@/components/anuncios-player'
 
 type Mensagem = {
   id: number
@@ -10,7 +11,14 @@ type Mensagem = {
   criadoEm: string
 }
 
+type RespostaMensagem = {
+  mensagem: Mensagem | null
+  agora: string
+}
+
 const INTERVALO_MS = 2000
+// Quanto tempo as boas-vindas ficam na tela antes de voltar pros anúncios
+const DURACAO_BOAS_VINDAS_MS = 3 * 60 * 1000
 const CHAVE_GIRO = 'reobote-tv-giro'
 
 // Giro vindo do link (?girar=direita | esquerda). null = sem giro no link
@@ -26,8 +34,14 @@ function grausDoLink(giro: Giro): Graus {
 
 export default function WebVisor({ giro = null }: { giro?: Giro }) {
   const [atual, setAtual] = useState<Mensagem | null>(null)
+  const [carregou, setCarregou] = useState(false)
   const [online, setOnline] = useState(true)
   const [graus, setGraus] = useState<Graus>(grausDoLink(giro))
+  const [anuncios, setAnuncios] = useState<Anuncio[]>([])
+  const [indiceAnuncio, setIndiceAnuncio] = useState(0)
+  // Diferença entre o relógio do servidor e o da TV
+  const [diferencaRelogio, setDiferencaRelogio] = useState(0)
+  const [agora, setAgora] = useState(() => Date.now())
 
   // Sem ?girar no link, a TV lembra o último giro escolhido nos botões
   useEffect(() => {
@@ -52,6 +66,7 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
     })
   }
 
+  // Busca a última mensagem a cada 2 s
   useEffect(() => {
     let ativo = true
 
@@ -59,11 +74,13 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
       try {
         const resposta = await fetch('/api/mensagem', { cache: 'no-store' })
         if (!resposta.ok) throw new Error('Falha na API')
-        const dados: Mensagem | null = await resposta.json()
+        const dados: RespostaMensagem = await resposta.json()
         if (!ativo) return
         setOnline(true)
+        setCarregou(true)
+        setDiferencaRelogio(new Date(dados.agora).getTime() - Date.now())
         // Só troca o estado se chegou mensagem nova (evita re-render à toa)
-        setAtual((anterior) => (anterior?.id === dados?.id ? anterior : dados))
+        setAtual((anterior) => (anterior?.id === dados.mensagem?.id ? anterior : dados.mensagem))
       } catch {
         if (ativo) setOnline(false)
       }
@@ -77,6 +94,28 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
     }
   }, [])
 
+  // Lista os anúncios uma vez
+  useEffect(() => {
+    fetch('/api/anuncios', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((lista: Anuncio[]) => setAnuncios(Array.isArray(lista) ? lista : []))
+      .catch(() => setAnuncios([]))
+  }, [])
+
+  // Relógio de 1 s pra saber a hora de sair das boas-vindas
+  useEffect(() => {
+    const timer = setInterval(() => setAgora(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const proximoAnuncio = useCallback(() => setIndiceAnuncio((i) => i + 1), [])
+
+  // Boas-vindas só durante 3 min depois que a mensagem foi enviada no painel
+  const emBoasVindas =
+    atual !== null &&
+    agora + diferencaRelogio - new Date(atual.criadoEm).getTime() < DURACAO_BOAS_VINDAS_MS
+  const mostrarAnuncios = carregou && !emBoasVindas && anuncios.length > 0
+
   const vertical = graus === 90 || graus === 270
   // De pé: centraliza e gira trocando largura por altura (ver .stage-vertical no CSS)
   const transform = vertical
@@ -85,12 +124,12 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
       ? 'rotate(180deg)'
       : undefined
 
+  const classes = ['welcome-stage', vertical && 'stage-vertical', mostrarAnuncios && 'stage-modo-anuncios']
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <main
-      className={vertical ? 'welcome-stage stage-vertical' : 'welcome-stage'}
-      style={transform ? { transform } : undefined}
-      aria-label="Tela de boas-vindas"
-    >
+    <main className={classes} style={transform ? { transform } : undefined} aria-label="Tela de boas-vindas">
       <div className="stage-glow stage-glow-one" aria-hidden="true" />
       <div className="stage-glow stage-glow-two" aria-hidden="true" />
       <header className="stage-header">
@@ -110,7 +149,9 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
         </div>
       </header>
 
-      {atual ? (
+      {mostrarAnuncios ? (
+        <AnunciosPlayer anuncios={anuncios} indice={indiceAnuncio} onProximo={proximoAnuncio} />
+      ) : emBoasVindas && atual ? (
         // A key muda a cada mensagem nova, então a animação de entrada roda de novo
         <div className="stage-content" key={atual.id} aria-live="polite">
           <h1 className="stage-name">{atual.nome}</h1>
