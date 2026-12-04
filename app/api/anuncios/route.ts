@@ -7,7 +7,16 @@ export const dynamic = 'force-dynamic'
 const VIDEOS = ['.mp4', '.webm', '.mov', '.m4v']
 const IMAGENS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif']
 
-type Anuncio = { src: string; tipo: 'video' | 'imagem' | 'youtube' }
+type Anuncio = { src: string; tipo: 'video' | 'imagem' | 'youtube'; corte?: number }
+
+// Segundos cortados do fim de cada vídeo do YouTube (tira o "Comenta eu quero" do final).
+// Dá pra mudar por link: https://youtube.com/shorts/ID?corte=5 (corte=0 = vídeo inteiro)
+const CORTE_PADRAO_S = 3
+
+function corteDoLink(url: URL): number {
+  const valor = Number(url.searchParams.get('corte'))
+  return url.searchParams.has('corte') && Number.isFinite(valor) && valor >= 0 ? valor : CORTE_PADRAO_S
+}
 
 // Pega o id de links do YouTube: watch?v=ID, youtu.be/ID, shorts/ID, embed/ID
 function idDoYouTube(url: URL): string | null {
@@ -48,7 +57,7 @@ function anunciosDaVariavel(): Anuncio[] {
         return [] // link mal escrito: ignora
       }
       const youtube = idDoYouTube(url)
-      if (youtube) return [{ src: youtube, tipo: 'youtube' }]
+      if (youtube) return [{ src: youtube, tipo: 'youtube', corte: corteDoLink(url) }]
       return [{ src: texto, tipo: tipoPeloNome(url.pathname) ?? 'video' }]
     })
 }

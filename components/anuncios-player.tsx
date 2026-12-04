@@ -7,6 +7,8 @@ export type Anuncio = {
   // Arquivo/URL do vídeo ou imagem. No YouTube é o id do vídeo
   src: string
   tipo: 'video' | 'imagem' | 'youtube'
+  // YouTube: segundos cortados do fim do vídeo
+  corte?: number
 }
 
 const DURACAO_IMAGEM_MS = 10_000
@@ -35,7 +37,7 @@ function AnunciosPlayer({ anuncios, indice, onProximo }: Props) {
   if (anuncios.every((a) => a.tipo === 'youtube')) {
     return (
       <div className="stage-ads">
-        <YouTubeCarrossel ids={anuncios.map((a) => a.src)} inicio={indice} onAvancou={onProximo} />
+        <YouTubeCarrossel ids={anuncios.map((a) => a.src)} cortes={anuncios.map((a) => a.corte ?? 0)} inicio={indice} onAvancou={onProximo} />
       </div>
     )
   }
@@ -43,7 +45,7 @@ function AnunciosPlayer({ anuncios, indice, onProximo }: Props) {
   return (
     <div className="stage-ads">
       {atual.tipo === 'youtube' ? (
-        <YouTubeCarrossel key={`${indice}-${atual.src}`} ids={[atual.src]} inicio={0} onAvancou={() => {}} onFim={sozinho ? undefined : onProximo} />
+        <YouTubeCarrossel key={`${indice}-${atual.src}`} ids={[atual.src]} cortes={[atual.corte ?? 0]} inicio={0} onAvancou={() => {}} onFim={sozinho ? undefined : onProximo} />
       ) : atual.tipo === 'video' ? (
         <video
           // key força recarregar quando troca de vídeo
