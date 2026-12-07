@@ -1,9 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Montserrat } from 'next/font/google'
 import { RotateCcw, RotateCw } from 'lucide-react'
 import AnunciosPlayer, { type Anuncio } from '@/components/anuncios-player'
 import TextoSemQuebra from '@/components/texto-sem-quebra'
+
+// Fonte só da TV (o Next baixa no build e serve do próprio site)
+const fonteTv = Montserrat({ subsets: ['latin'], display: 'swap' })
 
 type Mensagem = {
   id: number
@@ -37,6 +41,12 @@ function grausDoLink(giro: Giro): Graus {
   if (giro === 'direita') return 90
   if (giro === 'esquerda') return 270
   return 0
+}
+
+// Nome o maior possível: palavra comprida diminui a letra pra não vazar da tela
+function tamanhoDoNome(nome: string) {
+  const maiorPalavra = Math.max(...nome.split(/\s+/).map((palavra) => palavra.length))
+  return `${Math.min(21, 135 / maiorPalavra).toFixed(1)}vmin`
 }
 
 export default function WebVisor({ giro = null }: { giro?: Giro }) {
@@ -211,7 +221,7 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
       ? 'rotate(180deg)'
       : undefined
 
-  const classes = ['welcome-stage', vertical && 'stage-vertical', mostrarAnuncios && 'stage-modo-anuncios']
+  const classes = ['welcome-stage', 'tv', fonteTv.className, vertical && 'stage-vertical', mostrarAnuncios && 'stage-modo-anuncios']
     .filter(Boolean)
     .join(' ')
 
@@ -241,7 +251,7 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
       ) : emBoasVindas && atual ? (
         // A key muda a cada mensagem nova, então a animação de entrada roda de novo
         <div className="stage-content" key={atual.id} aria-live="polite">
-          <h1 className="stage-name"><TextoSemQuebra texto={atual.nome} /></h1>
+          <h1 className="stage-name" style={{ fontSize: tamanhoDoNome(atual.nome) }}><TextoSemQuebra texto={atual.nome} /></h1>
           <div className="stage-divider"><span /></div>
           <p className="stage-message"><TextoSemQuebra texto={atual.mensagem} /></p>
         </div>

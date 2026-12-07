@@ -1181,3 +1181,150 @@ textarea {
   inset: 0;
   opacity: 0;
 }
+
+/* ---------- Visual da TV ----------
+   Medidas em vmin (o lado menor da tela): servem pra TV de pé e deitada.
+   Só gradientes parados, nada de desfoque, pra não pesar. */
+.welcome-stage.tv {
+  padding: 0 7vmin;
+  background: radial-gradient(ellipse at 50% 45%, #12356e 0%, #0a1a3d 50%, #050b1c 100%);
+}
+
+.tv.welcome-stage::before,
+.tv .stage-glow {
+  display: none;
+}
+
+/* Seta grande no pé da tela, como assinatura */
+.tv.welcome-stage::after {
+  background-position: center bottom 7vmin;
+  background-size: 118% auto;
+  opacity: 0.1;
+}
+
+.tv .stage-header {
+  position: relative;
+  justify-content: center;
+  padding-top: 9vmin;
+  border-bottom: 0;
+}
+
+.tv .stage-brand .brand-logo {
+  height: 24vmin;
+}
+
+.tv .rotate-controls {
+  position: absolute;
+  top: 2vmin;
+  right: 0;
+}
+
+.tv .stage-header > .stage-eyebrow {
+  position: absolute;
+  top: 3vmin;
+  left: 0;
+}
+
+.tv .stage-content {
+  width: 100%;
+  padding: 4vmin 0 14vmin;
+  animation-name: tv-chega;
+}
+
+.tv .stage-name {
+  color: #4ce2fa;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-shadow: none;
+}
+
+.tv .stage-divider {
+  width: 28vmin;
+  height: 0.8vmin;
+  margin: 6vmin auto;
+  border-radius: 1vmin;
+  background: linear-gradient(90deg, #0098d8, #4ce2fa);
+}
+
+.tv .stage-divider span {
+  display: none;
+}
+
+.tv .stage-message {
+  max-width: 82vmin;
+  color: #fff;
+  font-size: 7.4vmin;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.tv .stage-content > .stage-eyebrow {
+  margin-bottom: 5vmin;
+  color: #4ce2fa;
+  font-size: 3.4vmin;
+}
+
+.tv.stage-modo-anuncios .stage-header {
+  padding-top: 0;
+}
+
+.tv.stage-modo-anuncios::after {
+  display: none;
+}
+
+@keyframes tv-chega {
+  from {
+    opacity: 0;
+    transform: translateY(3vmin);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Logo no meio, formando um bloco só com o nome e a mensagem */
+.welcome-stage.tv {
+  justify-content: center;
+}
+
+.tv .stage-header {
+  position: static;
+  min-height: 0;
+  padding-top: 0;
+}
+
+.tv .stage-brand .brand-logo {
+  height: 30vmin;
+}
+
+.tv .stage-content {
+  flex: none;
+  padding: 7vmin 0 0;
+}
+
+.tv .rotate-controls {
+  right: 3vmin;
+}
+
+.tv .stage-header > .stage-eyebrow {
+  left: 3vmin;
+}
+
+/* TV de pé (girada pelo site ou pelo próprio aparelho): sobra altura, a logo cresce */
+.tv.stage-vertical .stage-brand .brand-logo {
+  height: 40vmin;
+}
+
+@media (orientation: portrait) {
+  .tv .stage-brand .brand-logo {
+    height: 40vmin;
+  }
+}
+
+.tv.stage-modo-anuncios .stage-header {
+  position: absolute;
+}
