@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { RotateCcw, RotateCw } from 'lucide-react'
 import AnunciosPlayer, { type Anuncio } from '@/components/anuncios-player'
 import TextoSemQuebra from '@/components/texto-sem-quebra'
@@ -24,6 +24,8 @@ const INTERVALO_ANUNCIOS_MS = 60_000
 const INTERVALO_NOVA_TENTATIVA_MS = 5000
 // Quanto tempo as boas-vindas ficam na tela antes de voltar pros anúncios
 const DURACAO_BOAS_VINDAS_MS = 3 * 60 * 1000
+// Quanto tempo os botões de girar ficam na tela depois do último movimento
+const DURACAO_CONTROLES_MS = 6000
 const CHAVE_GIRO = 'reobote-tv-giro'
 
 // Giro vindo do link (?girar=direita | esquerda). null = sem giro no link
@@ -47,6 +49,34 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
   // Diferença entre o relógio do servidor e o da TV
   const [diferencaRelogio, setDiferencaRelogio] = useState(0)
   const [agora, setAgora] = useState(() => Date.now())
+
+  const [controlesVisiveis, setControlesVisiveis] = useState(false)
+  const botaoGirar = useRef<HTMLButtonElement>(null)
+
+  // Mexeu o mouse ou apertou algo no controle remoto: mostra os botões por alguns segundos
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>
+
+    function mostrar(evento: Event) {
+      setControlesVisiveis(true)
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        setControlesVisiveis(false)
+        if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
+      }, DURACAO_CONTROLES_MS)
+      // Controle com setas: já deixa um botão selecionado, é só apertar OK
+      if (evento instanceof KeyboardEvent && evento.key.startsWith('Arrow') && document.activeElement === document.body) {
+        botaoGirar.current?.focus()
+      }
+    }
+
+    const eventos = ['mousemove', 'pointerdown', 'keydown', 'wheel']
+    eventos.forEach((nome) => window.addEventListener(nome, mostrar))
+    return () => {
+      clearTimeout(timer)
+      eventos.forEach((nome) => window.removeEventListener(nome, mostrar))
+    }
+  }, [])
 
   // Sem ?girar no link, a TV lembra o último giro escolhido nos botões
   useEffect(() => {
@@ -195,12 +225,12 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
         </div>
         {!online && <span className="stage-eyebrow">RECONECTANDO...</span>}
 
-        {/* Só aparece quando passa o mouse em cima (ou navega com Tab) */}
-        <div className="rotate-controls" role="group" aria-label="Girar tela">
+        {/* Aparece ao mexer o mouse ou o controle remoto */}
+        <div className={controlesVisiveis ? 'rotate-controls rotate-controls-visivel' : 'rotate-controls'} role="group" aria-label="Girar tela">
           <button type="button" className="rotate-button" onClick={() => girar(-1)} aria-label="Girar para a esquerda" title="Girar para a esquerda">
             <RotateCcw aria-hidden="true" />
           </button>
-          <button type="button" className="rotate-button" onClick={() => girar(1)} aria-label="Girar para a direita" title="Girar para a direita">
+          <button ref={botaoGirar} type="button" className="rotate-button" onClick={() => girar(1)} aria-label="Girar para a direita" title="Girar para a direita">
             <RotateCw aria-hidden="true" />
           </button>
         </div>

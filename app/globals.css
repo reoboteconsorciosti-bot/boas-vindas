@@ -1048,7 +1048,7 @@ textarea {
   background-size: min(130vh, 1990px) auto;
 }
 
-/* ---------- Botões de girar (aparecem só no hover) ---------- */
+/* ---------- Botões de girar (aparecem ao mexer o mouse ou o controle) ---------- */
 .rotate-controls {
   display: flex;
   gap: 8px;
@@ -1058,6 +1058,7 @@ textarea {
   transition: opacity 200ms ease;
 }
 
+.rotate-controls-visivel,
 .rotate-controls:hover,
 .rotate-controls:focus-within {
   opacity: 1;
@@ -1065,21 +1066,21 @@ textarea {
 
 .rotate-button {
   display: grid;
-  width: 46px;
-  height: 46px;
+  width: 76px;
+  height: 76px;
   place-items: center;
-  border: 1px solid rgba(167, 195, 231, 0.22);
-  border-radius: 12px;
-  background: rgba(13, 27, 49, 0.7);
-  color: #bfcee1;
+  border: 2px solid #4ce2fa;
+  border-radius: 16px;
+  background: #0d1b31;
+  color: #fff;
   cursor: pointer;
   transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
 }
 
-.rotate-button:hover {
-  border-color: rgba(76, 226, 250, 0.6);
-  background: rgba(0, 152, 216, 0.18);
-  color: #4ce2fa;
+.rotate-button:hover,
+.rotate-button:focus {
+  background: #4ce2fa;
+  color: #0d1b31;
 }
 
 .rotate-button:focus-visible {
@@ -1088,8 +1089,8 @@ textarea {
 }
 
 .rotate-button svg {
-  width: 20px;
-  height: 20px;
+  width: 36px;
+  height: 36px;
 }
 
 /* ---------- Anúncios (depois dos 3 min de boas-vindas) ---------- */
