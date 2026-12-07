@@ -20,6 +20,8 @@ type RespostaMensagem = {
 const INTERVALO_MS = 2000
 // De quanto em quanto tempo a TV confere se saiu deploy novo
 const INTERVALO_VERSAO_MS = 60_000
+const INTERVALO_ANUNCIOS_MS = 60_000
+const INTERVALO_NOVA_TENTATIVA_MS = 5000
 // Quanto tempo as boas-vindas ficam na tela antes de voltar pros anúncios
 const DURACAO_BOAS_VINDAS_MS = 3 * 60 * 1000
 const CHAVE_GIRO = 'reobote-tv-giro'
@@ -122,12 +124,34 @@ export default function WebVisor({ giro = null }: { giro?: Giro }) {
     return () => clearInterval(timer)
   }, [])
 
-  // Lista os anúncios uma vez
+  // Confere a lista de anúncios a cada 1 min: se a busca falhar, tenta de novo,
+  // e se a variável ANUNCIOS mudar no servidor a TV pega sem precisar de F5
   useEffect(() => {
-    fetch('/api/anuncios', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((lista: Anuncio[]) => setAnuncios(Array.isArray(lista) ? lista : []))
-      .catch(() => setAnuncios([]))
+    let ativo = true
+    let timer: ReturnType<typeof setTimeout>
+
+    async function buscarAnuncios() {
+      let proxima = INTERVALO_NOVA_TENTATIVA_MS
+      try {
+        const resposta = await fetch('/api/anuncios', { cache: 'no-store' })
+        const lista: unknown = resposta.ok ? await resposta.json() : null
+        // Falha ou lista vazia: continua com os anúncios que já tem
+        if (ativo && Array.isArray(lista) && lista.length > 0) {
+          proxima = INTERVALO_ANUNCIOS_MS
+          // Lista igual: não troca o estado, senão o vídeo reiniciaria
+          setAnuncios((anterior) => (JSON.stringify(anterior) === JSON.stringify(lista) ? anterior : (lista as Anuncio[])))
+        }
+      } catch {
+        // sem internet: tenta de novo
+      }
+      if (ativo) timer = setTimeout(buscarAnuncios, proxima)
+    }
+
+    buscarAnuncios()
+    return () => {
+      ativo = false
+      clearTimeout(timer)
+    }
   }, [])
 
   // Em vez de um relógio batendo todo segundo (re-renderiza a tela toda, pesa na TV),

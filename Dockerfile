@@ -20,7 +20,16 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npx prisma generate && npm run build
 
-# ---------- 3) Imagem final ----------
+# ---------- 3) Ferramenta de migração ----------
+# O servidor standalone não traz o Prisma CLI, então ele vai numa pasta separada.
+# Versões iguais às do package-lock.json
+FROM node:24-alpine AS migrator
+WORKDIR /migrate
+RUN npm init -y > /dev/null && npm install --no-audit --no-fund prisma@7.10.1 dotenv@18.0.10
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+
+# ---------- 4) Imagem final ----------
 FROM node:24-alpine AS runner
 WORKDIR /app
 
@@ -36,7 +45,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
+COPY --from=migrator --chown=nextjs:nodejs /migrate /migrate
+
 USER nextjs
 EXPOSE 3000
 
-CMD ["node", "server.js"]
+# Aplica as migrações pendentes e sobe o servidor. Se a migração falhar, a TV sobe assim mesmo
+# (os anúncios não dependem do banco) e o erro fica no log
+CMD ["sh", "-c", "(cd /migrate && node node_modules/prisma/build/index.js migrate deploy) || echo 'ERRO: migração do banco falhou'; exec node server.js"]

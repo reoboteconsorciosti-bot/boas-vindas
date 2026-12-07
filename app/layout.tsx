@@ -3,26 +3,9 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Welcome Studio — Recepção personalizada',
-  description: 'Crie uma mensagem de boas-vindas personalizada e transforme a chegada em uma experiência especial.',
-  generator: 'v0.app',
-  icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
-  },
+  title: 'Reobote — Boas-vindas',
+  description: 'Tela de recepção da Reobote Consórcios.',
+  icons: { icon: { url: '/seta%20reobote.svg', type: 'image/svg+xml' } },
 }
 
 export const viewport: Viewport = {

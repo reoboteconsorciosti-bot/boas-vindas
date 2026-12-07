@@ -9,8 +9,6 @@ lib/generated
 .env*
 
 # Lixo que não precisa na imagem
-pnpm-lock.yaml
-pnpm-workspace.yaml
 *.tsbuildinfo
 next-env.d.ts
 npm-debug.log*

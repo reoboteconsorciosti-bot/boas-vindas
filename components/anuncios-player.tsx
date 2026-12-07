@@ -1,6 +1,7 @@
 'use client'
 
 import { memo, useEffect } from 'react'
+import VideoCarrossel from '@/components/video-carrossel'
 import YouTubeCarrossel from '@/components/youtube-carrossel'
 
 export type Anuncio = {
@@ -38,6 +39,15 @@ function AnunciosPlayer({ anuncios, indice, onProximo }: Props) {
     return (
       <div className="stage-ads">
         <YouTubeCarrossel ids={anuncios.map((a) => a.src)} cortes={anuncios.map((a) => a.corte ?? 0)} inicio={indice} onAvancou={onProximo} />
+      </div>
+    )
+  }
+
+  // Só arquivos de vídeo (2 ou mais): troca sem tela preta
+  if (!sozinho && anuncios.every((a) => a.tipo === 'video')) {
+    return (
+      <div className="stage-ads">
+        <VideoCarrossel urls={anuncios.map((a) => a.src)} inicio={indice} onAvancou={onProximo} />
       </div>
     )
   }

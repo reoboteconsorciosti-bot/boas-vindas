@@ -1173,3 +1173,10 @@ textarea {
 .stage-modo-anuncios::before {
   display: none;
 }
+
+/* Dois vídeos um em cima do outro (ver video-carrossel.tsx) */
+.video-slot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
