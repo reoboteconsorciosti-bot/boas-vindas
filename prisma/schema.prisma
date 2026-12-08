@@ -20,3 +20,11 @@ model Mensagem {
 
   @@map("mensagens")
 }
+
+// Ajustes salvos pelo painel (ex.: a mensagem padrão)
+model Configuracao {
+  chave String @id
+  valor String
+
+  @@map("configuracoes")
+}

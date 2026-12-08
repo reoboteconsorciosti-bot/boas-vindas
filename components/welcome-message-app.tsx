@@ -1,26 +1,24 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
-  ArrowLeft,
   ArrowUpRight,
   Check,
-  ChevronRight,
   CircleHelp,
   KeyRound,
-  Maximize2,
   MessageSquareText,
-  Monitor,
+  Save,
+  Square,
   UserRound,
 } from 'lucide-react'
 import TextoSemQuebra from '@/components/texto-sem-quebra'
+import { DURACAO_BOAS_VINDAS_MS, tamanhoDaMensagem, tamanhoDoNome, textoLongo } from '@/lib/boas-vindas'
+import { fonteTv } from '@/lib/fonte-tv'
 
-// Mensagem pré-setada: aparece como placeholder e é usada se o campo ficar vazio
-const MENSAGEM_PADRAO = 'A Reobote Consórcios lhe dá Boas Vindas!'
-
-type WelcomeContent = {
-  message: string
+type NaTv = {
   name: string
+  // Quando sai da TV, no relógio deste aparelho
+  until: number
 }
 
 type WelcomeEditorProps = {
@@ -29,6 +27,15 @@ type WelcomeEditorProps = {
   pin: string
   sending: boolean
   error: string | null
+  notice: string | null
+  stopping: boolean
+  onStop: () => void
+  onTv: NaTv | null
+  secondsLeft: number
+  nameRef: React.RefObject<HTMLInputElement | null>
+  defaultMessage: string
+  saving: boolean
+  onSaveDefault: () => void
   onMessageChange: (value: string) => void
   onNameChange: (value: string) => void
   onPinChange: (value: string) => void
@@ -41,11 +48,27 @@ function WelcomeEditor({
   pin,
   sending,
   error,
+  notice,
+  stopping,
+  onStop,
+  onTv,
+  secondsLeft,
+  nameRef,
+  defaultMessage,
+  saving,
+  onSaveDefault,
   onMessageChange,
   onNameChange,
   onPinChange,
   onPresent,
 }: WelcomeEditorProps) {
+  // Enter envia (Shift+Enter pula linha)
+  function enviarComEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    event.currentTarget.form?.requestSubmit()
+  }
+
   return (
     <section className="surface-card editor-card" aria-labelledby="editor-title">
       <div className="card-heading">
@@ -56,10 +79,46 @@ function WelcomeEditor({
           <p className="card-kicker">PERSONALIZE</p>
           <h2 id="editor-title">Prepare sua mensagem</h2>
         </div>
-        <span className="step-indicator" aria-label="Etapa 1 de 1">01</span>
       </div>
 
+      {onTv && (
+        <div className="on-air" role="status">
+          <p>
+            <strong>Na TV agora: {onTv.name}</strong>
+            <span>
+              Sai em {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}
+            </span>
+          </p>
+          <button className="stop-action" type="button" onClick={onStop} disabled={stopping || !pin}>
+            <Square aria-hidden="true" />
+            <span>{stopping ? 'Parando...' : pin ? 'Parar' : 'Digite o PIN'}</span>
+          </button>
+        </div>
+      )}
+
       <form className="welcome-form" onSubmit={onPresent}>
+        <label className="form-field" htmlFor="welcome-name">
+          <span className="field-label">Nome de quem chega</span>
+          <span className="field-control">
+            <UserRound aria-hidden="true" />
+            <input
+              id="welcome-name"
+              ref={nameRef}
+              autoFocus
+              enterKeyHint="send"
+              name="name"
+              type="text"
+              value={name}
+              onChange={(event) => onNameChange(event.target.value)}
+              placeholder="Ex.: João Silva"
+              maxLength={80}
+              autoComplete="off"
+              autoCapitalize="words"
+              required
+            />
+          </span>
+        </label>
+
         <label className="form-field" htmlFor="welcome-message">
           <span className="field-label">Mensagem de boas-vindas</span>
           <span className="field-control field-control-textarea">
@@ -69,35 +128,37 @@ function WelcomeEditor({
               name="message"
               value={message}
               onChange={(event) => onMessageChange(event.target.value)}
-              placeholder={MENSAGEM_PADRAO}
+              placeholder={defaultMessage || 'Escreva a mensagem'}
+              required={!defaultMessage}
               maxLength={140}
               rows={2}
+              onKeyDown={enviarComEnter}
               aria-describedby="message-hint"
             />
           </span>
           <span className="field-meta" id="message-hint">
-            <span>Edite à vontade. Se apagar tudo, vai a mensagem padrão.</span>
+            <span>{defaultMessage ? 'Se apagar tudo, vai a mensagem padrão.' : 'Ainda não há mensagem padrão.'}</span>
             <span>{message.length}/140</span>
           </span>
         </label>
 
-        <label className="form-field" htmlFor="welcome-name">
-          <span className="field-label">Nome de quem chega</span>
-          <span className="field-control">
-            <UserRound aria-hidden="true" />
-            <input
-              id="welcome-name"
-              name="name"
-              type="text"
-              value={name}
-              onChange={(event) => onNameChange(event.target.value)}
-              placeholder="Ex.: João Silva"
-              maxLength={80}
-              autoComplete="off"
-              required
-            />
+        <button
+          className="default-action"
+          type="button"
+          onClick={onSaveDefault}
+          disabled={saving || !pin || !message.trim() || message.trim() === defaultMessage}
+        >
+          <Save aria-hidden="true" />
+          <span>
+            {saving
+              ? 'Salvando...'
+              : message.trim() && message.trim() === defaultMessage
+                ? 'Esta é a mensagem padrão'
+                : pin
+                  ? 'Salvar como mensagem padrão'
+                  : 'Salvar como padrão (digite o PIN)'}
           </span>
-        </label>
+        </button>
 
         <label className="form-field" htmlFor="welcome-pin">
           <span className="field-label">PIN do painel</span>
@@ -118,7 +179,7 @@ function WelcomeEditor({
           </span>
         </label>
 
-        <button className="primary-action" type="submit" disabled={sending || !name.trim() || !pin}>
+        <button className="primary-action" type="submit" disabled={sending || !name.trim() || !pin || !(message.trim() || defaultMessage)}>
           <span>{sending ? 'Enviando...' : 'Exibir mensagem'}</span>
           <span className="action-icon"><ArrowUpRight aria-hidden="true" /></span>
         </button>
@@ -126,7 +187,7 @@ function WelcomeEditor({
           <p className="form-footnote" role="alert" style={{ color: '#f87171' }}>{error}</p>
         ) : (
           <p className="form-footnote">
-            <Check aria-hidden="true" /> A mensagem é enviada para a tela da recepção.
+            <Check aria-hidden="true" /> {notice ?? 'A mensagem é enviada para a tela da recepção.'}
           </p>
         )}
       </form>
@@ -140,81 +201,163 @@ type WelcomePreviewProps = {
 }
 
 function WelcomePreview({ message, name }: WelcomePreviewProps) {
+  const nome = name.trim() || 'Nome de quem chega'
+  const mensagem = message.trim() || 'Sua mensagem de boas-vindas'
+
   return (
     <section className="preview-column" aria-labelledby="preview-title">
       <div className="preview-heading">
         <div>
           <p className="card-kicker">AO VIVO</p>
-          <h2 id="preview-title">Prévia da apresentação</h2>
-        </div>      </div>
-
-      <div className="presentation-preview" aria-live="polite">
-        <div className="preview-toolbar">
-          <div className="window-dots" aria-hidden="true"><i /><i /><i /></div>
-          <span><Monitor aria-hidden="true" /> TELA DE RECEPÇÃO</span>
-          <Maximize2 aria-hidden="true" />
+          <h2 id="preview-title">Como vai aparecer na TV</h2>
         </div>
-        <div className="preview-content">
-          <p className="preview-overline">É UM PRAZER RECEBER VOCÊ</p>
-          <p className="preview-name"><TextoSemQuebra texto={name.trim() || 'Nome de quem chega'} /></p>
-          <div className="preview-rule"><span /></div>
-          <p className="preview-message"><TextoSemQuebra texto={message.trim() || MENSAGEM_PADRAO} /></p>
-        </div>
-        <div className="preview-status"><span /> PRONTO PARA APRESENTAR <ChevronRight aria-hidden="true" /></div>
       </div>
-      <p className="preview-caption"><CircleHelp aria-hidden="true" /> A apresentação ocupa a tela inteira ao ser exibida.</p>
+
+      <div className={`tv-previa ${fonteTv.className}${textoLongo(nome, mensagem) ? ' tv-previa-longo' : ''}`} aria-live="polite">
+        <img src="/logo%20reobote.svg" alt="" />
+        <p className="tv-previa-nome" style={{ fontSize: `${tamanhoDoNome(nome)}cqmin` }}>
+          <TextoSemQuebra texto={nome} />
+        </p>
+        <span className="tv-previa-linha" />
+        <p className="tv-previa-mensagem" style={{ fontSize: `${tamanhoDaMensagem(mensagem)}cqmin` }}>
+          <TextoSemQuebra texto={mensagem} />
+        </p>
+      </div>
+      <p className="preview-caption"><CircleHelp aria-hidden="true" /> Fica 3 minutos na TV e depois voltam os anúncios.</p>
     </section>
   )
 }
 
-type FullscreenWelcomeProps = {
-  content: WelcomeContent
-  onBack: () => void
-}
-
-function FullscreenWelcome({ content, onBack }: FullscreenWelcomeProps) {
-  return (
-    <main className="welcome-stage" aria-label="Apresentação de boas-vindas">
-      <div className="stage-glow stage-glow-one" aria-hidden="true" />
-      <div className="stage-glow stage-glow-two" aria-hidden="true" />
-      <header className="stage-header">
-        <div className="brand-lockup stage-brand">
-          <img className="brand-logo" src="/logo%20reobote.svg" alt="Reobote" />
-        </div>
-        <button className="back-action" type="button" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" />
-          <span>Voltar ao painel</span>
-        </button>
-      </header>
-
-      <div className="stage-content" key={`${content.name}-${content.message}`}>
-        <h1 className="stage-name"><TextoSemQuebra texto={content.name} /></h1>
-        <div className="stage-divider"><span /></div>
-        <p className="stage-message"><TextoSemQuebra texto={content.message} /></p>
-      </div>
-
-    </main>
-  )
-}
+const CHAVE_PIN = 'reobote-painel-pin'
 
 export default function WelcomeMessageApp() {
-  const [mensagem, setMensagem] = useState(MENSAGEM_PADRAO)
+  const [mensagem, setMensagem] = useState('')
+  const [padrao, setPadrao] = useState('')
+  const [salvando, setSalvando] = useState(false)
   const [nome, setNome] = useState('')
   const [pin, setPin] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-  const [presentation, setPresentation] = useState<WelcomeContent | null>(null)
+  const [naTv, setNaTv] = useState<NaTv | null>(null)
+  const [agora, setAgora] = useState(() => Date.now())
+  const campoNome = useRef<HTMLInputElement>(null)
+  const segundos = naTv ? Math.max(0, Math.ceil((naTv.until - agora) / 1000)) : 0
+
+  // Lembra o PIN enquanto a aba estiver aberta
+  useEffect(() => {
+    try {
+      setPin(window.sessionStorage.getItem(CHAVE_PIN) ?? '')
+    } catch {
+      // sem armazenamento: digita de novo
+    }
+  }, [])
+
+  function guardarPin(valor: string) {
+    try {
+      window.sessionStorage.setItem(CHAVE_PIN, valor)
+    } catch {
+      // sem armazenamento: segue normal
+    }
+  }
+
+  // O que está na TV (inclusive o que foi enviado de outro aparelho)
+  async function conferirTv() {
+    try {
+      const resposta = await fetch('/api/mensagem', { cache: 'no-store' })
+      if (!resposta.ok) return
+      const { mensagem: ultima, agora: noServidor } = await resposta.json()
+      const resta = ultima ? new Date(ultima.criadoEm).getTime() + DURACAO_BOAS_VINDAS_MS - new Date(noServidor).getTime() : 0
+      setAgora(Date.now())
+      setNaTv(resta > 0 ? { name: ultima.nome, until: Date.now() + resta } : null)
+    } catch {
+      // sem internet: mantém o que está na tela
+    }
+  }
+
+  useEffect(() => {
+    conferirTv()
+    const consulta = setInterval(conferirTv, 5000)
+    const relogio = setInterval(() => setAgora(Date.now()), 1000)
+    return () => {
+      clearInterval(consulta)
+      clearInterval(relogio)
+    }
+  }, [])
+  const [parando, setParando] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
+
+  // Traz a mensagem padrão salva (sem apagar o que já tiver sido digitado)
+  useEffect(() => {
+    fetch('/api/padrao', { cache: 'no-store' })
+      .then((resposta) => (resposta.ok ? resposta.json() : null))
+      .then((dados) => {
+        if (!dados?.mensagem) return
+        setPadrao(dados.mensagem)
+        setMensagem((atual) => atual || dados.mensagem)
+      })
+      .catch(() => {})
+  }, [])
+
+  async function salvarPadrao() {
+    const nova = mensagem.trim()
+    if (!nova || !pin || salvando) return
+    setSalvando(true)
+    setErro(null)
+    setAviso(null)
+
+    try {
+      const resposta = await fetch('/api/padrao', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'x-painel-pin': pin },
+        body: JSON.stringify({ mensagem: nova }),
+      })
+      if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => null)
+        throw new Error(dados?.erro ?? 'Não foi possível salvar a mensagem padrão')
+      }
+      guardarPin(pin)
+      setPadrao(nova)
+      setAviso('Mensagem padrão salva.')
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : 'Não foi possível salvar a mensagem padrão')
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  async function pararBoasVindas() {
+    if (!pin || parando) return
+    setParando(true)
+    setErro(null)
+    setAviso(null)
+
+    try {
+      const resposta = await fetch('/api/mensagem', { method: 'DELETE', headers: { 'x-painel-pin': pin } })
+      if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => null)
+        throw new Error(dados?.erro ?? 'Não foi possível parar as boas-vindas')
+      }
+      guardarPin(pin)
+      setNaTv(null)
+      setAviso('Boas-vindas paradas. A TV volta aos anúncios.')
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : 'Não foi possível parar as boas-vindas')
+    } finally {
+      setParando(false)
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    // Campo vazio → usa a mensagem padrão que aparece no placeholder
-    const mensagemLimpa = mensagem.trim() || MENSAGEM_PADRAO
+    // Campo vazio → usa a mensagem padrão salva
+    const mensagemLimpa = mensagem.trim() || padrao
     const nomeLimpo = nome.trim()
 
     if (!mensagemLimpa || !nomeLimpo || !pin || enviando) return
 
     setEnviando(true)
     setErro(null)
+    setAviso(null)
 
     try {
       const resposta = await fetch('/api/mensagem', {
@@ -228,16 +371,19 @@ export default function WelcomeMessageApp() {
         throw new Error(dados?.erro ?? 'Falha ao enviar a mensagem')
       }
 
-      setPresentation({ message: mensagemLimpa, name: nomeLimpo })
+      // Pronto pro próximo visitante
+      guardarPin(pin)
+      setNaTv({ name: nomeLimpo, until: Date.now() + DURACAO_BOAS_VINDAS_MS })
+      setAgora(Date.now())
+      setNome('')
+      setMensagem(padrao || mensagemLimpa)
+      setAviso(`Enviado! ${nomeLimpo} já está aparecendo na TV.`)
+      campoNome.current?.focus()
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Falha ao enviar a mensagem')
     } finally {
       setEnviando(false)
     }
-  }
-
-  if (presentation) {
-    return <FullscreenWelcome content={presentation} onBack={() => setPresentation(null)} />
   }
 
   return (
@@ -255,10 +401,19 @@ export default function WelcomeMessageApp() {
         <div className="workspace-grid">
           <WelcomeEditor
             message={mensagem}
+            defaultMessage={padrao}
+            saving={salvando}
+            onSaveDefault={salvarPadrao}
             name={nome}
             pin={pin}
             sending={enviando}
             error={erro}
+            notice={aviso}
+            stopping={parando}
+            onStop={pararBoasVindas}
+            onTv={segundos > 0 ? naTv : null}
+            secondsLeft={segundos}
+            nameRef={campoNome}
             onMessageChange={setMensagem}
             onNameChange={setNome}
             onPinChange={setPin}

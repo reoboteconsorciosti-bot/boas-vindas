@@ -1328,3 +1328,176 @@ textarea {
 .tv.stage-modo-anuncios .stage-header {
   position: absolute;
 }
+
+/* ---------- Parar boas-vindas (painel) ---------- */
+.stop-action {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 10px;
+  background: transparent;
+  color: #fca5a5;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.stop-action:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.stop-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.stop-action svg {
+  width: 14px;
+  height: 14px;
+}
+
+.default-action {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(76, 226, 250, 0.4);
+  border-radius: 10px;
+  background: transparent;
+  color: #4ce2fa;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.default-action:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.default-action svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Detalhes finos ---------- */
+/* Ponteiro do mouse some da TV quando ninguém está mexendo */
+.tv.tv-sem-cursor {
+  cursor: none;
+}
+
+/* Texto grande: logo e espaços menores */
+.tv.tv-texto-longo .stage-brand .brand-logo {
+  height: 22vmin;
+}
+
+.tv.tv-texto-longo .stage-content {
+  padding-top: 3vmin;
+}
+
+.tv.tv-texto-longo .stage-divider {
+  margin: 3vmin auto;
+}
+
+/* Prévia do painel: uma TV de pé em miniatura, igual à de verdade */
+.tv-previa {
+  container-type: size;
+  display: flex;
+  width: min(100%, 380px);
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7%;
+  border: 6px solid #05070d;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 45%, #12356e 0%, #0a1a3d 50%, #050b1c 100%);
+  text-align: center;
+}
+
+.tv-previa img {
+  height: 40cqmin;
+  margin-bottom: 7cqmin;
+}
+
+.tv-previa p {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.tv-previa-nome {
+  color: #4ce2fa;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.tv-previa-linha {
+  width: 28cqmin;
+  height: 0.8cqmin;
+  flex-shrink: 0;
+  margin: 6cqmin 0;
+  background: linear-gradient(90deg, #0098d8, #4ce2fa);
+}
+
+.tv-previa-mensagem {
+  color: #fff;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.tv-previa-longo img {
+  height: 30cqmin;
+}
+
+/* O que está na TV agora */
+.on-air {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  border-radius: 12px;
+  background: rgba(74, 222, 128, 0.1);
+}
+
+.on-air p {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  flex-direction: column;
+  gap: 3px;
+  overflow-wrap: anywhere;
+  color: #f4f8ff;
+  font-size: 14px;
+}
+
+.on-air span {
+  color: #bfcee1;
+  font-size: 12px;
+}
+
+.on-air .stop-action {
+  flex-shrink: 0;
+  padding: 0 14px;
+}
+
+.on-air .stop-action span {
+  color: inherit;
+}
+
+/* Botões de girar: presos na tela, acima de tudo, sem acompanhar o giro */
+body > .rotate-controls {
+  position: fixed;
+  z-index: 60;
+  top: 20px;
+  right: 20px;
+}
